@@ -1,151 +1,141 @@
-// // ====== Simple Slider Controller ======
-// const slider = document.querySelector('.slider');
-// const slidesTrack = document.querySelector('.slides');
-// const slideEls = document.querySelectorAll('.slide');
-// const prevBtn = document.querySelector('.prev');
-// const nextBtn = document.querySelector('.next');
-
-// if (slider && slidesTrack && slideEls.length) {
-//   let index = 0;
-//   const total = slideEls.length;
-//   const AUTOPLAY_MS = 5000; // 5s
-
-//   // (Optional) images me space ho to ensure load:
-//   // slideEls.forEach(s => s.querySelector('img').setAttribute('loading','lazy'));
-
-//   function goTo(i) {
-//     index = (i + total) % total; // wrap-around
-//     slidesTrack.style.transform = `translateX(-${index * 100}%)`;
-//   }
-
-//   // Buttons
-//   if (prevBtn) prevBtn.addEventListener('click', () => { goTo(index - 1); reset(); });
-//   if (nextBtn) nextBtn.addEventListener('click', () => { goTo(index + 1); reset(); });
-
-//   // Autoplay
-//   let timer = setInterval(() => goTo(index + 1), AUTOPLAY_MS);
-//   function reset() {
-//     clearInterval(timer);
-//     timer = setInterval(() => goTo(index + 1), AUTOPLAY_MS);
-//   }
-
-//   // Pause on hover
-//   slider.addEventListener('mouseenter', () => clearInterval(timer));
-//   slider.addEventListener('mouseleave', reset);
-
-//   // First position
-//   goTo(0);
-// }
-
-// ========== Mobile Menu Toggle ==========
-document.addEventListener('DOMContentLoaded', () => {
-  const hamburger = document.getElementById('hamburger');
-  const navLinks  = document.getElementById('navLinks');
-  if (hamburger && navLinks) {
-    hamburger.addEventListener('click', () => {
+// ====== Slider Controller ======
+document.addEventListener('DOMContentLoaded', function() {
+  const slider = document.querySelector('.slider');
+  const slidesTrack = document.querySelector('.slides');
+  const slideEls = document.querySelectorAll('.slide');
+  const prevBtn = document.querySelector('.prev');
+  const nextBtn = document.querySelector('.next');
+  
+  if (slider && slidesTrack && slideEls.length) {
+    let index = 0;
+    const total = slideEls.length;
+    const AUTOPLAY_MS = 5000; // 5s
+    
+    function goTo(i) {
+      index = (i + total) % total; // wrap-around
+      slidesTrack.style.transform = `translateX(-${index * 100}%)`;
+    }
+    
+    // Buttons
+    if (prevBtn) prevBtn.addEventListener('click', () => { 
+      goTo(index - 1); 
+      resetAutoplay(); 
+    });
+    
+    if (nextBtn) nextBtn.addEventListener('click', () => { 
+      goTo(index + 1); 
+      resetAutoplay(); 
+    });
+    
+    // Autoplay
+    let timer = setInterval(() => goTo(index + 1), AUTOPLAY_MS);
+    
+    function resetAutoplay() {
+      clearInterval(timer);
+      timer = setInterval(() => goTo(index + 1), AUTOPLAY_MS);
+    }
+    
+    // Pause on hover
+    slider.addEventListener('mouseenter', () => clearInterval(timer));
+    slider.addEventListener('mouseleave', resetAutoplay);
+    
+    // First position
+    goTo(0);
+  }
+  
+  // ----- Mobile menu toggle -----
+  const menuBtn = document.querySelector('.menu-toggle');
+  const navLinks = document.querySelector('.nav-links');
+  
+  if (menuBtn && navLinks) {
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
       navLinks.classList.toggle('open');
     });
+    
+    // Close when clicking outside
+    document.addEventListener('click', (e) => {
+      if (!navLinks.contains(e.target) && !menuBtn.contains(e.target)) {
+        navLinks.classList.remove('open');
+      }
+    });
   }
-
-  renderUserArea(); // navbar user/login state
-  initSlider();     // banner slider
+  
+  // ----- Auth status on navbar + dropdown toggle -----
+  const saved = JSON.parse(localStorage.getItem('turtle_user') || 'null');
+  const userBtn = document.getElementById('userBtn');
+  const userMenu = document.getElementById('userMenu');
+  const dropdown = document.getElementById('userDropdown');
+  const logoutLink = document.querySelector('.dropdown .logout');
+  
+  // Logged-in name show
+  if (saved && saved.name && userBtn) {
+    userBtn.textContent = saved.name + ' ▾';
+    userBtn.removeAttribute('href');
+  }
+  
+  // Click to toggle dropdown
+  if (userBtn && dropdown && userMenu) {
+    userBtn.addEventListener('click', (e) => {
+      if (userBtn.getAttribute('href')) return; // Allow normal link behavior for login
+      e.preventDefault();
+      e.stopPropagation();
+      dropdown.style.display = (dropdown.style.display === 'block') ? 'none' : 'block';
+    });
+    
+    // Close when clicking outside
+    document.addEventListener('click', (e) => {
+      if (!userMenu.contains(e.target)) {
+        dropdown.style.display = 'none';
+      }
+    });
+  }
+  
+  // Logout
+  if (logoutLink) {
+    logoutLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      localStorage.removeItem('turtle_user');
+      location.reload();
+    });
+  }
+  
+  // Update cart count on page load
+  updateCartCount();
 });
 
-// ========== Navbar: User/Login state from localStorage ==========
-function renderUserArea() {
-  const userArea = document.getElementById('userArea');
-  if (!userArea) return;
+// Cart functions
+function updateCartCount() {
+  const cart = JSON.parse(localStorage.getItem('turtle_cart') || '[]');
+  const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+  const cartCountEl = document.getElementById('cartCount');
+  
+  if (cartCountEl) {
+    cartCountEl.textContent = totalItems;
+  }
+}
 
-  const logged = JSON.parse(localStorage.getItem('turtle_logged_in') || 'null');
-
-  if (logged && logged.name) {
-    userArea.innerHTML = `
-      <div class="user-menu">
-        <button class="user-btn">Hello, ${escapeHTML(logged.name)} ▾</button>
-        <div class="dropdown">
-          <a href="#">My Profile</a>
-          <a href="#">Orders</a>
-          <a href="#">Wishlist</a>
-          <a href="#" id="logoutLink">Logout</a>
-        </div>
-      </div>
-    `;
-    // Logout handler
-    const logout = document.getElementById('logoutLink');
-    if (logout) {
-      logout.addEventListener('click', (e) => {
-        e.preventDefault();
-        localStorage.removeItem('turtle_logged_in');
-        location.reload();
-      });
-    }
+function addToCart(productId) {
+  let cart = JSON.parse(localStorage.getItem('turtle_cart') || '[]');
+  const existingItem = cart.find(item => item.id === productId);
+  
+  if (existingItem) {
+    existingItem.qty += 1;
   } else {
-    userArea.innerHTML = `<a href="login.html" class="user-link">Login / Sign Up</a>`;
+    cart.push({ id: productId, qty: 1 });
+  }
+  
+  localStorage.setItem('turtle_cart', JSON.stringify(cart));
+  updateCartCount();
+  
+  // Show feedback
+  const addButton = document.querySelector(`[data-add="${productId}"]`);
+  if (addButton) {
+    const originalText = addButton.innerHTML;
+    addButton.innerHTML = '<i class="fa-solid fa-check"></i> Added';
+    
+    setTimeout(() => {
+      addButton.innerHTML = originalText;
+    }, 1000);
   }
 }
-
-// Avoid XSS in names
-function escapeHTML(str){
-  return String(str).replace(/[&<>"']/g, s => (
-    { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[s]
-  ));
-}
-
-// ========== Slider ==========
-function initSlider(){
-  const slider = document.querySelector('.slider');
-  if (!slider) return;
-
-  const slidesWrap = slider.querySelector('.slides');
-  const slideList  = slider.querySelectorAll('.slide');
-  const prevBtn    = slider.querySelector('.prev');
-  const nextBtn    = slider.querySelector('.next');
-
-  let index = 0;
-  const total = slideList.length;
-
-  // blurred bg set (optional)
-  slideList.forEach(slide => {
-    const img = slide.querySelector('img');
-    slide.style.position = 'relative';
-    slide.insertAdjacentHTML('afterbegin', `
-      <div class="blur-bg" style="
-         position:absolute;inset:0;
-         background-image:url('${img.src}');
-         background-size:cover;background-position:center;
-         filter: blur(20px) brightness(0.9);
-         transform: scale(1.2);
-         z-index:0;"></div>
-    `);
-    img.style.position = 'relative';
-    img.style.zIndex = 1;
-    img.style.maxWidth = '100%';
-    img.style.maxHeight = '100%';
-    img.style.objectFit = 'contain';
-    img.style.borderRadius = '10px';
-    slide.style.overflow = 'hidden';
-    slide.style.display = 'flex';
-    slide.style.alignItems = 'center';
-    slide.style.justifyContent = 'center';
-  });
-
-  function goTo(i){
-    index = (i + total) % total;
-    slidesWrap.style.transform = `translateX(-${index * 100}%)`;
-  }
-
-  if (prevBtn) prevBtn.addEventListener('click', () => goTo(index - 1));
-  if (nextBtn) nextBtn.addEventListener('click', () => goTo(index + 1));
-
-  // Auto-play
-  let timer = setInterval(() => goTo(index + 1), 4000);
-
-  // Pause on hover
-  slider.addEventListener('mouseenter', () => clearInterval(timer));
-  slider.addEventListener('mouseleave', () => {
-    timer = setInterval(() => goTo(index + 1), 4000);
-  });
-
-  goTo(0);
-}
-
